@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSRS Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Chart.js + date adapter -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <div id="loading-text">Loading...</div>
+</div>
+
+<!-- Toast notification -->
+<div id="toast" class="toast"></div>
+
+<!-- ── Setup Screen ── -->
+<div id="setup-screen" class="setup-screen">
+  <div class="setup-card">
+    <div class="setup-logo">⚔️</div>
+    <h1>OSRS Tracker</h1>
+    <p>Enter your RuneScape username to get started.</p>
+    <input id="setup-username" type="text" placeholder="Your OSRS username" maxlength="12" autocomplete="off">
+    <select id="setup-account-type">
+      <option value="normal">Normal</option>
+      <option value="ironman">Ironman</option>
+      <option value="hardcore_ironman">Hardcore Ironman</option>
+      <option value="ultimate_ironman">Ultimate Ironman</option>
+    </select>
+    <button id="setup-save-btn" class="btn-primary">Start Tracking</button>
+  </div>
+</div>
+
+<!-- ── Main App ── -->
+<div id="main-app" class="hidden">
+  <header class="app-header">
+    <div class="header-brand">⚔️ OSRS Tracker</div>
+    <div class="header-player">
+      <input id="username-input" type="text" placeholder="Username" maxlength="12" autocomplete="off">
+      <select id="account-type">
+        <option value="normal">Normal</option>
+        <option value="ironman">Ironman</option>
+        <option value="hardcore_ironman">HC Ironman</option>
+        <option value="ultimate_ironman">UIM</option>
+      </select>
+      <button id="save-username-btn" class="btn-small">Save</button>
+    </div>
+    <div class="header-right">
+      <span id="last-updated" class="last-updated"></span>
+      <button id="refresh-btn" class="btn-refresh" title="Refresh now">↻ Refresh</button>
+    </div>
+  </header>
+
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="skills">Skills</button>
+    <button class="tab-btn" data-tab="bosses">Bosses</button>
+    <button class="tab-btn" data-tab="collection">Collection Log</button>
+    <button class="tab-btn" data-tab="goals">Goals</button>
+  </nav>
+
+  <main id="app-content" class="app-content">
+    <div class="loading-inline">Loading...</div>
+  </main>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

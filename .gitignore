@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Environment variables (contains API keys — never commit this)
+.env
+
+# Local database (personal data)
+data/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
