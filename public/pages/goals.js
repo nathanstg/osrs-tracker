@@ -1,5 +1,7 @@
 import { apiFetch, showToast, getCurrentUsername } from '../app.js';
 
+const DIFF_COLORS = { beginner:'#5fa85f', intermediate:'#c0a830', advanced:'#e07830', endgame:'#e03030' };
+
 let selectedGoalId = null;
 
 export async function renderGoals(username, container) {
@@ -8,6 +10,15 @@ export async function renderGoals(username, container) {
   container.innerHTML = `
     <div class="goals-page">
       <div class="goals-left">
+
+        <!-- AI Suggestions -->
+        <div class="suggestions-section">
+          <div class="suggestions-label">Suggested for You</div>
+          <div id="suggestions-grid" class="suggestions-grid">
+            <div class="suggestions-loading"><div class="spinner-tiny"></div> Generating suggestions...</div>
+          </div>
+        </div>
+
         <div class="goal-input-card">
           <h3>Set a New Goal</h3>
           <p class="goal-hint">Describe what you want to achieve and the AI advisor will tell you exactly what's needed.</p>
@@ -38,6 +49,9 @@ export async function renderGoals(username, container) {
       </div>
     </div>
   `;
+
+  // Load suggestions async (non-blocking)
+  loadSuggestions(username, container);
 
   // Submit new goal
   document.getElementById('goal-submit-btn').addEventListener('click', async () => {
@@ -101,6 +115,60 @@ export async function renderGoals(username, container) {
     selectedGoalId = goals[0].id;
     container.querySelector(`.goal-chip[data-id="${selectedGoalId}"]`)?.classList.add('selected');
     renderGoalDetail(goals[0], document.getElementById('goal-detail'));
+  }
+}
+
+async function loadSuggestions(username, pageContainer) {
+  const grid = document.getElementById('suggestions-grid');
+  if (!grid) return;
+  try {
+    const { suggestions } = await apiFetch(`/api/goals/${encodeURIComponent(username)}/suggestions`);
+    if (!suggestions?.length) { grid.innerHTML = '<p class="ov-empty">No suggestions available.</p>'; return; }
+    grid.innerHTML = suggestions.map((s, i) => {
+      const col = DIFF_COLORS[s.difficulty] || '#888';
+      return `
+        <div class="suggestion-card" data-idx="${i}">
+          <div class="suggestion-diff" style="background:${col}"></div>
+          <div class="suggestion-body">
+            <div class="suggestion-title">${escHtml(s.title)}</div>
+            <div class="suggestion-desc">${escHtml(s.description)}</div>
+          </div>
+          <button class="suggestion-add" data-goal="${escHtml(s.goal_text)}">+ Add</button>
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('.suggestion-add').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const goalText = btn.dataset.goal;
+        const input = document.getElementById('goal-input');
+        const submitBtn = document.getElementById('goal-submit-btn');
+        const loadingEl = document.getElementById('goal-loading');
+        if (!input || !submitBtn) return;
+
+        input.value = goalText;
+        submitBtn.disabled = true;
+        loadingEl?.classList.remove('hidden');
+        try {
+          const { goal_id } = await apiFetch('/api/goals', {
+            method: 'POST',
+            body: JSON.stringify({ username, goal_text: goalText }),
+          });
+          input.value = '';
+          showToast('Goal added!', 'success');
+          selectedGoalId = goal_id;
+          await renderGoals(username, pageContainer);
+        } catch (e) {
+          showToast('Failed: ' + e.message, 'error');
+        } finally {
+          submitBtn.disabled = false;
+          loadingEl?.classList.add('hidden');
+        }
+      });
+    });
+  } catch (e) {
+    if (grid) grid.innerHTML = '<p class="ov-empty" style="font-size:0.78rem">Suggestions unavailable (Claude API key needed).</p>';
   }
 }
 

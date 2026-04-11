@@ -109,3 +109,240 @@ export const BOSSES = [
   { key: 'zalcano', display: 'Zalcano', category: 'Minigames' },
   { key: 'zulrah', display: 'Zulrah', category: 'Other' },
 ];
+
+// ── Collection Log Data ────────────────────────────────────────────────────────
+// Maps log_name (from DB) to boss/content image and known unique drops
+// Images sourced from OSRS wiki CDN
+
+function wiki(name) { return `https://oldschool.runescape.wiki/images/${name.replace(/ /g,'_')}.png`; }
+
+export const COLLECTION_DATA = {
+  // ── Bosses ────────────────────────────────────────────────────────────────
+  'Abyssal Sire': {
+    image: wiki('Abyssal_Sire'),
+    uniques: ['Abyssal whip','Abyssal dagger','Abyssal head','Jar of miasma','Unsired'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Alchemical Hydra': {
+    image: wiki('Alchemical_Hydra'),
+    uniques: ['Hydra tail','Hydra leather','Hydra\'s eye','Hydra\'s fang','Hydra\'s heart','Brimstone ring','Jar of chemicals','Alchemical hydra heads'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Barrows': {
+    image: wiki('Barrows'),
+    uniques: ['Ahrim\'s hood','Ahrim\'s robetop','Ahrim\'s robeskirt','Ahrim\'s wand','Dharok\'s helm','Dharok\'s platebody','Dharok\'s platelegs','Dharok\'s greataxe','Guthan\'s helm','Guthan\'s platebody','Guthan\'s chainskirt','Guthan\'s warspear','Karil\'s coif','Karil\'s leathertop','Karil\'s leatherskirt','Karil\'s crossbow','Torag\'s helm','Torag\'s platebody','Torag\'s platelegs','Torag\'s hammers','Verac\'s helm','Verac\'s brassard','Verac\'s plateskirt','Verac\'s flail'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Bryophyta': {
+    image: wiki('Bryophyta'),
+    uniques: ['Bryophyta\'s essence','Mossy key'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Callisto': {
+    image: wiki('Callisto'),
+    uniques: ['Tyrannical ring','Callisto cub','Voidwaker gem'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Calvar\'ion': {
+    image: wiki('Calvar\'ion'),
+    uniques: ['Tyrannical ring','Callisto cub','Voidwaker gem'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Cerberus': {
+    image: wiki('Cerberus'),
+    uniques: ['Primordial crystal','Pegasian crystal','Eternal crystal','Smouldering stone','Jar of souls','Hellpuppy'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Chaos Elemental': {
+    image: wiki('Chaos_Elemental'),
+    uniques: ['Dragon 2h sword','Dragon pickaxe','Pet chaos elemental'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Chaos Fanatic': {
+    image: wiki('Chaos_Fanatic'),
+    uniques: ['Ancient staff','Odium shard 1','Malediction shard 1'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Corporeal Beast': {
+    image: wiki('Corporeal_Beast'),
+    uniques: ['Spirit shield','Holy elixir','Spectral sigil','Arcane sigil','Elysian sigil','Jar of spirits','Pet dark core'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Corrupted Gauntlet': {
+    image: wiki('Corrupted_Hunllef'),
+    uniques: ['Blade of saeldor (c)','Bow of faerdhinen (c)','Crystal helm','Crystal body','Crystal legs','Youngllef'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Duke Sucellus': {
+    image: wiki('Duke_Sucellus'),
+    uniques: ['Soulreaper axe','Chromium ingot','Awakener\'s orb','Jar of darkness','Duke\'s head'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Giant Mole': {
+    image: wiki('Giant_Mole'),
+    uniques: ['Mole skin','Mole claw','Baby mole'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Grotesque Guardians': {
+    image: wiki('Dusk'),
+    uniques: ['Granite gloves','Granite ring','Granite hammer','Black tourmaline core','Jar of stone','Noon','Dusk'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Hespori': {
+    image: wiki('Hespori'),
+    uniques: ['Bottomless compost bucket','White lily seed','Anima seeds'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Kalphite Queen': {
+    image: wiki('Kalphite_Queen'),
+    uniques: ['Dragon chainbody','Dragon 2h sword','Kalphite princess'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'King Black Dragon': {
+    image: wiki('King_Black_Dragon'),
+    uniques: ['Dragon pickaxe','Draconic visage','Prince black dragon'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Kraken': {
+    image: wiki('Kraken'),
+    uniques: ['Trident of the seas','Kraken tentacle','Pet kraken','Jar of dirt'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Obor': {
+    image: wiki('Obor'),
+    uniques: ['Hill giant club','Giant\'s hand'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Phantom Muspah': {
+    image: wiki('Phantom_Muspah'),
+    uniques: ['Frozen cache','Saturated heart','Ancient sceptre','Jar of dreams','Muphin'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Phosani\'s Nightmare': {
+    image: wiki('Phosani\'s_Nightmare'),
+    uniques: ['Inquisitor\'s great helm','Inquisitor\'s hauberk','Inquisitor\'s plateskirt','Inquisitor\'s mace','Nightmare staff','Eldritch orb','Volatile orb','Harmonised orb','Little nightmare','Jar of dreams'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Sarachnis': {
+    image: wiki('Sarachnis'),
+    uniques: ['Sarachnis cudgel','Giant egg sac','Jar of eyes','Sraracha'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Scorpia': {
+    image: wiki('Scorpia'),
+    uniques: ['Odium shard 3','Malediction shard 3','Scorpia\'s offspring'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Skotizo': {
+    image: wiki('Skotizo'),
+    uniques: ['Uncut onyx','Dark totem base','Dark totem middle','Dark totem top','Jar of darkness','Skotos'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Sol Heredit': {
+    image: wiki('Sol_Heredit'),
+    uniques: ['Dizana\'s quiver','Tonalztics of ralos','Echo crystal','Sunfire fanatic helm','Sunfire fanatic cuirass','Sunfire fanatic chausses'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'The Gauntlet': {
+    image: wiki('Crystalline_Hunllef'),
+    uniques: ['Crystal helm','Crystal body','Crystal legs','Youngllef'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'The Leviathan': {
+    image: wiki('The_Leviathan'),
+    uniques: ['Siren\'s staff','Chromium ingot','Awakener\'s orb','Jar of waves','Leviathan\'s lure'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'The Nightmare': {
+    image: wiki('The_Nightmare'),
+    uniques: ['Inquisitor\'s great helm','Inquisitor\'s hauberk','Inquisitor\'s plateskirt','Inquisitor\'s mace','Nightmare staff','Eldritch orb','Volatile orb','Harmonised orb','Little nightmare','Jar of dreams'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'The Whisperer': {
+    image: wiki('The_Whisperer'),
+    uniques: ['Bellator ring','Chromium ingot','Awakener\'s orb','Jar of whispers','Wisp'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Thermonuclear Smoke Devil': {
+    image: wiki('Thermonuclear_Smoke_Devil'),
+    uniques: ['Occult necklace','Smoke battlestaff','Dragon chainbody','Jar of smoke','Pet smoke devil'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'TzKal-Zuk': {
+    image: wiki('TzKal-Zuk'),
+    uniques: ['Tzkal-zuk','Infernal cape','Jar of antiquities'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'TzTok-Jad': {
+    image: wiki('TzTok-Jad'),
+    uniques: ['Fire cape','Jal-nib-rek'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Vardorvis': {
+    image: wiki('Vardorvis'),
+    uniques: ['Ultor ring','Chromium ingot','Awakener\'s orb','Jar of decay','Butch'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Venenatis': {
+    image: wiki('Venenatis'),
+    uniques: ['Treasonous ring','Venenatis spiderling','Voidwaker blade'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Vet\'ion': {
+    image: wiki('Vet\'ion'),
+    uniques: ['Ring of the gods','Vet\'ion jr.','Voidwaker hilt'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Vorkath': {
+    image: wiki('Vorkath'),
+    uniques: ['Draconic visage','Skeletal visage','Dragonbone necklace','Jar of decay','Vorki'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Zulrah': {
+    image: wiki('Zulrah'),
+    uniques: ['Tanzanite fang','Magic fang','Serpentine visage','Jar of swamp','Tanzanite mutagen','Magma mutagen','Snakeling'].map(n=>({name:n,image:wiki(n)})),
+  },
+  // ── Raids ─────────────────────────────────────────────────────────────────
+  'Chambers of Xeric': {
+    image: wiki('Chambers_of_Xeric'),
+    uniques: ['Twisted bow','Elder maul','Kodai insignia','Dragon hunter crossbow','Dinh\'s bulwark','Ancestral hat','Ancestral robe top','Ancestral robe bottom','Dragon claws','Olmlet','Twisted ancestral colour kit','Metamorphic dust'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'CoX Challenge Mode': {
+    image: wiki('Chambers_of_Xeric'),
+    uniques: ['Twisted bow','Elder maul','Kodai insignia','Dragon hunter crossbow','Dinh\'s bulwark','Ancestral hat','Ancestral robe top','Ancestral robe bottom','Dragon claws','Olmlet','Twisted ancestral colour kit','Metamorphic dust'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Theatre of Blood': {
+    image: wiki('Theatre_of_Blood'),
+    uniques: ['Justiciar faceguard','Justiciar chestguard','Justiciar legguards','Ghrazi rapier','Sanguinesti staff','Avernic defender hilt','Scythe of vitur','Lil\' Zik','Sanguine dust','Sanguine ornament kit'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'ToB Hard Mode': {
+    image: wiki('Theatre_of_Blood'),
+    uniques: ['Justiciar faceguard','Justiciar chestguard','Justiciar legguards','Ghrazi rapier','Sanguinesti staff','Avernic defender hilt','Scythe of vitur','Lil\' Zik','Sanguine dust','Sanguine ornament kit'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Tombs of Amascut': {
+    image: wiki('Tombs_of_Amascut'),
+    uniques: ['Tumeken\'s shadow','Elidinis\' ward','Masori mask','Masori body','Masori chaps','Osmumten\'s fang','Lightbearer','Thread of elidinis','Breach of the scarab','Eye of the corruptor','Nexling'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'ToA Expert Mode': {
+    image: wiki('Tombs_of_Amascut'),
+    uniques: ['Tumeken\'s shadow','Elidinis\' ward','Masori mask','Masori body','Masori chaps','Osmumten\'s fang','Lightbearer','Thread of elidinis','Breach of the scarab','Eye of the corruptor','Nexling'].map(n=>({name:n,image:wiki(n)})),
+  },
+  // ── GWD ───────────────────────────────────────────────────────────────────
+  'Commander Zilyana': {
+    image: wiki('Commander_Zilyana'),
+    uniques: ['Saradomin sword','Armadyl crossbow','Saradomin\'s light','Zaryte vambraces','Saradomin hilt','Pet zilyana'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'General Graardor': {
+    image: wiki('General_Graardor'),
+    uniques: ['Bandos chestplate','Bandos tassets','Bandos boots','Bandos hilt','Pet general graardor'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Kree\'arra': {
+    image: wiki('Kree\'arra'),
+    uniques: ['Armadyl helmet','Armadyl chestplate','Armadyl chainskirt','Armadyl hilt','Pet kree\'arra'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'K\'ril Tsutsaroth': {
+    image: wiki('K\'ril_Tsutsaroth'),
+    uniques: ['Zamorakian spear','Staff of the dead','Zamorak hilt','Pet k\'ril tsutsaroth'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Nex': {
+    image: wiki('Nex'),
+    uniques: ['Torva full helm','Torva platebody','Torva platelegs','Nihil horn','Ancient hilt','Zaryte bow','Zaryte vambraces','Nexling'].map(n=>({name:n,image:wiki(n)})),
+  },
+  // ── DKs ───────────────────────────────────────────────────────────────────
+  'Dagannoth Prime': {
+    image: wiki('Dagannoth_Prime'),
+    uniques: ['Seers ring','Archer ring','Berserker ring','Warrior ring','Dragon axe','Pet dagannoth prime','Pet dagannoth rex','Pet dagannoth supreme'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Dagannoth Rex': {
+    image: wiki('Dagannoth_Rex'),
+    uniques: ['Seers ring','Archer ring','Berserker ring','Warrior ring','Dragon axe','Pet dagannoth prime','Pet dagannoth rex','Pet dagannoth supreme'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Dagannoth Supreme': {
+    image: wiki('Dagannoth_Supreme'),
+    uniques: ['Seers ring','Archer ring','Berserker ring','Warrior ring','Dragon axe','Pet dagannoth prime','Pet dagannoth rex','Pet dagannoth supreme'].map(n=>({name:n,image:wiki(n)})),
+  },
+  // ── Minigames ─────────────────────────────────────────────────────────────
+  'Tempoross': {
+    image: wiki('Tempoross'),
+    uniques: ['Dragon harpoon','Tome of water','Spirit angler\'s quiver','Fish sack barrel','Tiny tempor'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Wintertodt': {
+    image: wiki('Wintertodt'),
+    uniques: ['Tome of fire','Warm gloves','Bruma torch','Phoenix','Pyromancer hood','Pyromancer garb','Pyromancer robe','Pyromancer boots','Blighted ancient ice sack'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Zalcano': {
+    image: wiki('Zalcano'),
+    uniques: ['Smolcano','Zalcano shard','Crystal tool seed','Crystal pickaxe'].map(n=>({name:n,image:wiki(n)})),
+  },
+  // ── Clues ─────────────────────────────────────────────────────────────────
+  'Clue Scrolls (Beginner)': { image: wiki('Clue_scroll_(beginner)'), uniques: [] },
+  'Clue Scrolls (Easy)':     { image: wiki('Clue_scroll_(easy)'),     uniques: [] },
+  'Clue Scrolls (Medium)':   { image: wiki('Clue_scroll_(medium)'),   uniques: [] },
+  'Clue Scrolls (Hard)':     { image: wiki('Clue_scroll_(hard)'),     uniques: [] },
+  'Clue Scrolls (Elite)':    { image: wiki('Clue_scroll_(elite)'),    uniques: [] },
+  'Clue Scrolls (Master)':   { image: wiki('Clue_scroll_(master)'),   uniques: [] },
+};

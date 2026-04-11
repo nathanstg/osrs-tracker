@@ -1,10 +1,11 @@
+import { renderOverview } from './pages/overview.js';
 import { renderSkills } from './pages/skills.js';
 import { renderBosses } from './pages/bosses.js';
 import { renderCollection } from './pages/collection.js';
 import { renderGoals } from './pages/goals.js';
 
 let currentUsername = null;
-let activeTab = 'skills';
+let activeTab = 'overview';
 
 // ── Utils ─────────────────────────────────────────────────────────────────────
 
@@ -67,6 +68,7 @@ async function renderTab(tab) {
   content.innerHTML = '<div class="loading-inline">Loading...</div>';
   try {
     switch (tab) {
+      case 'overview':   await renderOverview(currentUsername, content); break;
       case 'skills':     await renderSkills(currentUsername, content); break;
       case 'bosses':     await renderBosses(currentUsername, content); break;
       case 'collection': await renderCollection(currentUsername, content); break;

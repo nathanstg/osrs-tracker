@@ -454,6 +454,161 @@ app.delete('/api/goals/:id', (req, res) => {
   res.json({ success: true });
 });
 
+// ── Overview ──────────────────────────────────────────────────────────────────
+
+app.get('/api/overview/:username', (req, res) => {
+  const player = db.getPlayerByUsername(req.params.username);
+  if (!player) return res.status(404).json({ error: 'Player not found' });
+
+  const since7d = new Date(Date.now() - 7 * 864e5).toISOString();
+
+  // Skill gains over last 7 days
+  const latestSkills = db.getLatestSkills(player.id);
+  const skillGains = [];
+  for (const skill of latestSkills) {
+    const history = db.getSkillHistory(player.id, skill.skill, since7d);
+    if (history.length >= 2) {
+      const oldest = history[0];
+      const newest = history[history.length - 1];
+      const xpGained = (newest.xp || 0) - (oldest.xp || 0);
+      if (xpGained > 0) {
+        skillGains.push({
+          skill: skill.skill,
+          xp_gained: xpGained,
+          levels_gained: (newest.level || 0) - (oldest.level || 0),
+          level_now: newest.level || 0,
+        });
+      }
+    }
+  }
+  skillGains.sort((a, b) => b.xp_gained - a.xp_gained);
+
+  // Boss kill gains over last 7 days
+  const latestBosses = db.getLatestBosses(player.id);
+  const bossGains = [];
+  for (const entry of latestBosses) {
+    const history = db.getBossHistory(player.id, entry.boss, since7d);
+    if (history.length >= 2) {
+      const oldest = history[0];
+      const newest = history[history.length - 1];
+      const killsGained = (newest.kills || 0) - (oldest.kills || 0);
+      if (killsGained > 0) {
+        bossGains.push({ boss: entry.boss, kills_gained: killsGained, total_kills: newest.kills });
+      }
+    }
+  }
+  bossGains.sort((a, b) => b.kills_gained - a.kills_gained);
+
+  // Collection summary
+  const collRows = db.getCollection(player.id);
+  const sumRow = collRows.find(r => r.category === '_summary' || r.category === 'Summary');
+  const collObtained = sumRow ? sumRow.obtained : 0;
+  const collPct = Math.round((collObtained / 1764) * 100);
+
+  // Active goals
+  const goals = db.getGoals(player.id).filter(g => g.status === 'active');
+  const activeGoalsList = goals.slice(0, 5).map(g => {
+    let diff = null;
+    try { diff = JSON.parse(g.requirements || '{}').difficulty || null; } catch {}
+    return { id: g.id, goal_text: g.goal_text, difficulty: diff };
+  });
+
+  // Total level from latest skills
+  const totalLevel = latestSkills.find(s => s.skill === 'overall')?.level || 0;
+
+  res.json({
+    player: {
+      username: player.username,
+      display_name: player.display_name,
+      account_type: player.account_type,
+      last_updated: player.last_updated,
+      total_level: totalLevel,
+    },
+    week_xp_gained: skillGains.reduce((s, g) => s + g.xp_gained, 0),
+    skill_gains: skillGains,
+    boss_gains: bossGains,
+    collection_obtained: collObtained,
+    collection_pct: collPct,
+    active_goals: goals.length,
+    active_goals_list: activeGoalsList,
+  });
+});
+
+// ── Goal Suggestions ──────────────────────────────────────────────────────────
+
+const SUGGESTION_SYSTEM_PROMPT = `You are an expert Old School RuneScape advisor. Analyze the player's current stats and suggest exactly 3 personalised next goals.
+
+Rules:
+1. Always respond with ONLY valid JSON — no prose, no markdown, no code fences.
+2. Tailor suggestions to the player's actual level ranges. Don't suggest 99 skills to a low-level player.
+3. For ironman accounts: never suggest buying from the Grand Exchange or player trading.
+4. Each suggestion should be achievable within a reasonable play session or short-term goal.
+5. Vary the suggestions: aim for a mix of skilling, bossing, and progression.
+6. Avoid suggesting goals the player already has active.
+
+Response schema (return exactly this structure):
+[
+  {
+    "title": "Short goal title (max 8 words)",
+    "description": "One sentence explaining why this goal is good for this player right now.",
+    "goal_text": "The goal as the player would type it (used to auto-submit)",
+    "difficulty": "beginner"
+  }
+]
+Valid difficulty values: beginner, intermediate, advanced, endgame`;
+
+app.get('/api/goals/:username/suggestions', async (req, res) => {
+  const player = db.getPlayerByUsername(req.params.username);
+  if (!player) return res.status(404).json({ error: 'Player not found' });
+
+  if (!anthropic) return res.status(503).json({ error: 'Claude API key not configured.' });
+
+  const skills = db.getLatestSkills(player.id);
+  const bosses = db.getLatestBosses(player.id);
+  const activeGoals = db.getGoals(player.id).filter(g => g.status === 'active');
+
+  const skillCtx = skills.length
+    ? skills.map(s => `${s.skill}: ${s.level || 1}`).join(', ')
+    : 'No stats yet';
+
+  const bossCtx = bosses.filter(b => b.kills > 0)
+    .map(b => `${b.boss}: ${b.kills} kc`)
+    .join(', ') || 'No boss kills yet';
+
+  const activeCtx = activeGoals.map(g => g.goal_text).join('; ') || 'none';
+
+  const userMessage = `Player: ${player.display_name || player.username}
+Account type: ${player.account_type || 'normal'}
+Current skill levels: ${skillCtx}
+Boss kill counts (non-zero only): ${bossCtx}
+Currently active goals (do not suggest these again): ${activeCtx}
+
+Suggest exactly 3 personalised next goals for this player. Return only the JSON array.`;
+
+  try {
+    const message = await anthropic.messages.create({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 800,
+      system: SUGGESTION_SYSTEM_PROMPT,
+      messages: [{ role: 'user', content: userMessage }],
+    });
+
+    let raw = message.content[0].text.replace(/^```json?\n?/i, '').replace(/```\s*$/, '').trim();
+    let suggestions;
+    try {
+      suggestions = JSON.parse(raw);
+      if (!Array.isArray(suggestions)) suggestions = [suggestions];
+      suggestions = suggestions.slice(0, 3);
+    } catch {
+      return res.status(500).json({ error: 'Failed to parse AI suggestions' });
+    }
+    res.json({ suggestions });
+  } catch (e) {
+    console.error('Suggestions error:', e);
+    res.status(500).json({ error: 'Failed to get suggestions: ' + e.message });
+  }
+});
+
 // ── Settings ──────────────────────────────────────────────────────────────────
 
 app.get('/api/settings', (req, res) => {

@@ -1,107 +1,200 @@
 import { apiFetch } from '../app.js';
+import { COLLECTION_DATA } from '../constants.js';
+
+const CATEGORY_ORDER = ['Bosses', 'Raids', 'GWD', 'DKs', 'Clues', 'Minigames', 'Other'];
+
+let activeCategory = null;
+let expandedCard = null;
 
 export async function renderCollection(username, container) {
   const { collection, summary } = await apiFetch(`/api/collection/${encodeURIComponent(username)}`);
 
-  const hasData = summary.total_possible > 0;
-  const summaryPct = hasData ? Math.round((summary.total_obtained / summary.total_possible) * 100) : 0;
-
-  const CATEGORY_ORDER = ['Bosses', 'Raids', 'GWD', 'DKs', 'Clues', 'Minigames', 'Other'];
-
-  function pctClass(pct) {
-    if (pct === 0) return 'red';
-    if (pct === 100) return 'green';
-    return 'yellow';
-  }
-
-  function renderCategory(category, entries) {
-    const isClues = category === 'Clues';
-    // For clues, catObtained = total completions; catTotal = sum of unique items per tier
-    const catObtained = entries.reduce((s, e) => s + e.obtained, 0);
-    const catTotal = entries.reduce((s, e) => s + e.total, 0);
-    const catPct = catTotal > 0 ? Math.round((catObtained / catTotal) * 100) : 0;
-
-    return `
-      <details class="collection-category" open>
-        <summary class="category-header">
-          <span class="cat-name">${category}</span>
-          <div class="cat-progress-wrap">
-            ${isClues
-              ? `<span class="cat-count clue-completions">${catObtained} completions</span>`
-              : `<div class="cat-progress-bar">
-                  <div class="cat-progress-fill ${pctClass(catPct)}" style="width:${catPct}%"></div>
-                </div>
-                <span class="cat-count">${catObtained} / ${catTotal}</span>`
-            }
-          </div>
-        </summary>
-        <div class="collection-entries">
-          ${entries.map(entry => {
-            const pct = entry.total > 0 ? Math.round((entry.obtained / entry.total) * 100) : 0;
-            if (isClues) {
-              // Show completion count with a note about unique items available
-              const hasAny = entry.obtained > 0;
-              return `
-                <div class="collection-entry">
-                  <span class="entry-name">${entry.log_name}</span>
-                  <div class="entry-progress-bar">
-                    <div class="entry-progress-fill ${hasAny ? 'yellow' : 'red'}" style="width:${hasAny ? Math.min(pct, 100) : 0}%"></div>
-                  </div>
-                  <span class="entry-count">${entry.obtained} <span class="clue-label">done</span> <span class="clue-unique">/ ${entry.total} unique</span></span>
-                </div>
-              `;
-            }
-            return `
-              <div class="collection-entry">
-                <span class="entry-name">${entry.log_name}</span>
-                <div class="entry-progress-bar">
-                  <div class="entry-progress-fill ${pctClass(pct)}" style="width:${pct}%"></div>
-                </div>
-                <span class="entry-count">${entry.obtained} / ${entry.total}</span>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </details>
-    `;
-  }
-
+  const hasData = summary.total_possible > 0 || Object.keys(collection).length > 0;
   if (!hasData) {
     container.innerHTML = `
-      <div class="collection-page">
+      <div class="col-log-page">
         <div class="empty-state">
           <p>Collection log data not available yet.</p>
-          <p style="color:#888;font-size:0.9rem;margin-top:0.5rem">
-            Make sure your account is registered on TempleOSRS.com, then refresh.
-          </p>
+          <p style="color:#888;font-size:0.9rem;margin-top:0.5rem">Refresh your stats to load data from Wise Old Man.</p>
         </div>
-      </div>
-    `;
+      </div>`;
     return;
   }
 
+  const summaryPct = summary.total_possible > 0
+    ? Math.round((summary.total_obtained / summary.total_possible) * 100) : 0;
+
+  // Build ordered category list
+  const allCats = Object.keys(collection);
+  const orderedCats = [...CATEGORY_ORDER.filter(c => allCats.includes(c)), ...allCats.filter(c => !CATEGORY_ORDER.includes(c))];
+
+  if (!activeCategory || !orderedCats.includes(activeCategory)) {
+    activeCategory = orderedCats[0] || null;
+  }
+
+  const catCounts = {};
+  for (const cat of orderedCats) {
+    const entries = collection[cat] || [];
+    catCounts[cat] = { obtained: entries.filter(e => e.obtained > 0).length, total: entries.length };
+  }
+
   container.innerHTML = `
-    <div class="collection-page">
-      <div class="collection-summary-card">
-        <div class="summary-label">Collection Log</div>
-        <div class="summary-numbers">${summary.total_obtained} <span class="summary-sep">/</span> ${summary.total_possible}</div>
-        <div class="summary-bar-wrap">
-          <div class="summary-bar">
-            <div class="summary-bar-fill" style="width:${summaryPct}%"></div>
+    <div class="col-log-page">
+
+      <!-- Top summary bar -->
+      <div class="col-summary-bar">
+        <div class="col-summary-left">
+          <span class="col-summary-title">Collection Log</span>
+          <span class="col-summary-count">${summary.total_obtained.toLocaleString()} <span class="col-summary-sep">/</span> ${summary.total_possible.toLocaleString()} unique</span>
+        </div>
+        <div class="col-summary-right">
+          <div class="col-summary-progress">
+            <div class="col-summary-fill" style="width:${summaryPct}%"></div>
           </div>
-          <span class="summary-pct">${summaryPct}%</span>
+          <span class="col-summary-pct">${summaryPct}%</span>
         </div>
       </div>
-      <div class="collection-categories">
-        ${CATEGORY_ORDER
-          .filter(cat => collection[cat]?.length)
-          .map(cat => renderCategory(cat, collection[cat]))
-          .join('')}
-        ${Object.keys(collection)
-          .filter(cat => !CATEGORY_ORDER.includes(cat))
-          .map(cat => renderCategory(cat, collection[cat]))
-          .join('')}
+
+      <!-- Two-panel layout -->
+      <div class="col-layout">
+
+        <!-- Left sidebar: category tabs -->
+        <div class="col-sidebar">
+          ${orderedCats.map(cat => {
+            const cc = catCounts[cat];
+            const pct = cc.total > 0 ? Math.round((cc.obtained / cc.total) * 100) : 0;
+            const pctClass = pct === 0 ? 'none' : pct === 100 ? 'full' : 'partial';
+            return `
+              <button class="col-cat-btn ${cat === activeCategory ? 'active' : ''} ${pctClass}" data-cat="${escHtml(cat)}">
+                <span class="col-cat-name">${escHtml(cat)}</span>
+                <span class="col-cat-count">${cc.obtained}/${cc.total}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <!-- Right panel: content grid -->
+        <div class="col-panel" id="col-panel">
+          ${renderPanel(activeCategory, collection[activeCategory] || [], expandedCard)}
+        </div>
+
       </div>
     </div>
   `;
+
+  // Category tab clicks
+  container.querySelectorAll('.col-cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeCategory = btn.dataset.cat;
+      expandedCard = null;
+      container.querySelectorAll('.col-cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === activeCategory));
+      document.getElementById('col-panel').innerHTML = renderPanel(activeCategory, collection[activeCategory] || [], null);
+      bindPanelClicks(collection);
+    });
+  });
+
+  bindPanelClicks(collection);
+}
+
+function renderPanel(category, entries, expandedName) {
+  if (!entries.length) return '<p class="col-empty">No data for this category.</p>';
+
+  const isClues = category === 'Clues';
+
+  return `
+    <div class="col-grid">
+      ${entries.map(entry => {
+        const data = COLLECTION_DATA[entry.log_name];
+        const hasKills = entry.obtained > 0;
+        const isExpanded = expandedName === entry.log_name;
+        const imgUrl = data?.image || '';
+
+        let badge = '';
+        if (isClues) {
+          badge = `<span class="col-card-badge ${hasKills ? 'gold' : 'red'}">${entry.obtained} done</span>`;
+        } else {
+          badge = `<span class="col-card-badge ${hasKills ? 'gold' : 'red'}">${hasKills ? 'Killed' : '0 kc'}</span>`;
+        }
+
+        return `
+          <div class="col-card ${hasKills ? 'active' : 'inactive'} ${isExpanded ? 'expanded' : ''}" data-name="${escHtml(entry.log_name)}">
+            <div class="col-card-inner">
+              ${imgUrl
+                ? `<img src="${imgUrl}" class="col-card-img ${hasKills ? '' : 'greyscale'}" alt="${escHtml(entry.log_name)}" loading="lazy" onerror="this.style.display='none'">`
+                : `<div class="col-card-img-placeholder"></div>`
+              }
+              ${badge}
+              <div class="col-card-name">${escHtml(entry.log_name)}</div>
+            </div>
+
+            ${isExpanded ? renderExpanded(entry, data, isClues) : ''}
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderExpanded(entry, data, isClues) {
+  const hasKills = entry.obtained > 0;
+
+  if (isClues) {
+    return `
+      <div class="col-expanded">
+        <div class="col-exp-stat">
+          <span class="col-exp-label">Completions</span>
+          <span class="col-exp-value">${entry.obtained.toLocaleString()}</span>
+        </div>
+        <div class="col-exp-stat">
+          <span class="col-exp-label">Unique Items Available</span>
+          <span class="col-exp-value">${entry.total}</span>
+        </div>
+        <p class="col-exp-note">Per-item clue log data requires RuneLite plugin export.</p>
+      </div>
+    `;
+  }
+
+  const uniques = data?.uniques || [];
+  return `
+    <div class="col-expanded">
+      <div class="col-exp-header">
+        <div class="col-exp-stats">
+          <span class="col-exp-label">${hasKills ? 'Engaged' : 'Not killed'}</span>
+          ${hasKills ? '<span class="col-exp-killed-badge">✓ Killed</span>' : '<span class="col-exp-zero-badge">✗ 0 kc</span>'}
+        </div>
+      </div>
+      ${uniques.length ? `
+        <div class="col-exp-label" style="margin-bottom:0.4rem">Notable Uniques</div>
+        <div class="col-items-grid">
+          ${uniques.map(u => `
+            <div class="col-item ${hasKills ? '' : 'locked'}" title="${escHtml(u.name)}">
+              <img src="${u.image}" class="col-item-img" alt="${escHtml(u.name)}" loading="lazy"
+                   onerror="this.src='https://oldschool.runescape.wiki/images/Bank_filler.png'">
+              <span class="col-item-name">${escHtml(u.name)}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : '<p class="col-exp-note">No unique drop data available.</p>'}
+    </div>
+  `;
+}
+
+function bindPanelClicks(collection) {
+  document.querySelectorAll('.col-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const name = card.dataset.name;
+      expandedCard = expandedCard === name ? null : name;
+      document.getElementById('col-panel').innerHTML = renderPanel(activeCategory, collection[activeCategory] || [], expandedCard);
+      bindPanelClicks(collection);
+      if (expandedCard) {
+        const el = document.querySelector(`.col-card[data-name="${CSS.escape(expandedCard)}"]`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+  });
+}
+
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
