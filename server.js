@@ -146,8 +146,9 @@ function parseWomCollection(playerId, snapData) {
     db.upsertCollectionLog(playerId, '_summary', 'collections_logged', totalLogged, 1764);
   }
 
-  // ── Boss log status — derived from boss kills we already store ────────────
+  // ── Boss log — store actual kill count so the UI can show e.g. "77 kc" ──────
   const BOSS_CATEGORY = {
+    // Original bosses
     abyssal_sire: 'Bosses', alchemical_hydra: 'Bosses', barrows_chests: 'Bosses',
     bryophyta: 'Bosses', callisto: 'Bosses', calvarion: 'Bosses', cerberus: 'Bosses',
     chambers_of_xeric: 'Raids', chambers_of_xeric_challenge_mode: 'Raids',
@@ -167,6 +168,13 @@ function parseWomCollection(playerId, snapData) {
     tombs_of_amascut_expert: 'Raids', tzkal_zuk: 'Bosses', tztok_jad: 'Bosses',
     vardorvis: 'Bosses', venenatis: 'Bosses', vetion: 'Bosses', vorkath: 'Bosses',
     wintertodt: 'Minigames', zalcano: 'Minigames', zulrah: 'Bosses',
+    // Previously missing bosses
+    artio: 'Bosses', spindel: 'Bosses', crazy_archaeologist: 'Bosses',
+    deranged_archaeologist: 'Bosses', lunar_chests: 'Bosses', scurrius: 'Bosses',
+    mimic: 'Bosses',
+    // New bosses (2024–2025)
+    amoxliatl: 'Bosses', the_hueycoatl: 'Bosses',
+    the_royal_titans: 'Bosses', shellbane_gryphon: 'Bosses',
   };
 
   const BOSS_DISPLAY = {
@@ -189,13 +197,20 @@ function parseWomCollection(playerId, snapData) {
     tombs_of_amascut_expert: 'ToA Expert Mode', tzkal_zuk: 'TzKal-Zuk', tztok_jad: 'TzTok-Jad',
     vardorvis: 'Vardorvis', venenatis: 'Venenatis', vetion: "Vet'ion", vorkath: 'Vorkath',
     wintertodt: 'Wintertodt', zalcano: 'Zalcano', zulrah: 'Zulrah',
+    artio: 'Artio', spindel: 'Spindel', crazy_archaeologist: 'Crazy Archaeologist',
+    deranged_archaeologist: 'Deranged Archaeologist', lunar_chests: 'Lunar Chests',
+    scurrius: 'Scurrius', mimic: 'The Mimic',
+    amoxliatl: 'Amoxliatl', the_hueycoatl: 'The Hueycoatl',
+    the_royal_titans: 'The Royal Titans', shellbane_gryphon: 'Shellbane Gryphon',
   };
 
   const bossData = snapData.bosses || {};
   for (const [key, category] of Object.entries(BOSS_CATEGORY)) {
     const kills = bossData[key]?.kills ?? -1;
     if (kills >= 0) {
-      db.upsertCollectionLog(playerId, category, BOSS_DISPLAY[key] || key, kills > 0 ? 1 : 0, 1);
+      // Store actual kill count (not binary 0/1) so UI can show "77 kc" etc.
+      // total stays 1 as a sentinel meaning "this is a boss entry not an item count"
+      db.upsertCollectionLog(playerId, category, BOSS_DISPLAY[key] || key, kills, 1);
     }
   }
 }

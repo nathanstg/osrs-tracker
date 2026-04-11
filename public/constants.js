@@ -338,6 +338,53 @@ export const COLLECTION_DATA = {
     image: wiki('Zalcano'),
     uniques: ['Smolcano','Zalcano shard','Crystal tool seed','Crystal pickaxe'].map(n=>({name:n,image:wiki(n)})),
   },
+  // ── Previously missing bosses ─────────────────────────────────────────────
+  'Artio': {
+    image: wiki('Artio'),
+    uniques: ['Callisto cub','Tyrannical ring','Voidwaker gem'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Spindel': {
+    image: wiki('Spindel'),
+    uniques: ['Venenatis spiderling','Treasonous ring','Voidwaker blade'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Crazy Archaeologist': {
+    image: wiki('Crazy_archaeologist'),
+    uniques: ['Fedora','Odium shard 2','Malediction shard 2'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Deranged Archaeologist': {
+    image: wiki('Deranged_archaeologist'),
+    uniques: ['Tattered moon page','Tattered sun page','Tattered temple page'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Lunar Chests': {
+    image: wiki('Lunar_chest'),
+    uniques: ['Saturated heart','Venator shard','Sunfire splinter','Mossy key'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Scurrius': {
+    image: wiki('Scurrius'),
+    uniques: ['Scurrius\' spine','Giant squirrel'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'The Mimic': {
+    image: wiki('The_Mimic'),
+    uniques: ['3rd age pickaxe','Lil\' creator','Bloodhound'].map(n=>({name:n,image:wiki(n)})),
+  },
+  // ── New bosses (2024–2025) ─────────────────────────────────────────────────
+  'Amoxliatl': {
+    image: wiki('Amoxliatl'),
+    uniques: ['Tonalztics of ralos','Hueycoatl scale','Quetzin'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'The Hueycoatl': {
+    image: wiki('The_Hueycoatl'),
+    uniques: ['Hueycoatl hide','Tonalztics of ralos','Quetzin'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'The Royal Titans': {
+    image: wiki('The_Royal_Titans'),
+    uniques: ['Obsidian armour set','Sulphur blades','Iguana'].map(n=>({name:n,image:wiki(n)})),
+  },
+  'Shellbane Gryphon': {
+    image: wiki('Shellbane_Gryphon'),
+    uniques: ['Shellbane wing','Gryphon feather'].map(n=>({name:n,image:wiki(n)})),
+  },
+
   // ── Clues ─────────────────────────────────────────────────────────────────
   'Clue Scrolls (Beginner)': { image: wiki('Clue_scroll_(beginner)'), uniques: [] },
   'Clue Scrolls (Easy)':     { image: wiki('Clue_scroll_(easy)'),     uniques: [] },

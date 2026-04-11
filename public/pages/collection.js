@@ -113,7 +113,8 @@ function renderPanel(category, entries, expandedName) {
         if (isClues) {
           badge = `<span class="col-card-badge ${hasKills ? 'gold' : 'red'}">${entry.obtained} done</span>`;
         } else {
-          badge = `<span class="col-card-badge ${hasKills ? 'gold' : 'red'}">${hasKills ? 'Killed' : '0 kc'}</span>`;
+          const kcLabel = entry.obtained > 0 ? `${entry.obtained.toLocaleString()} kc` : '0 kc';
+          badge = `<span class="col-card-badge ${hasKills ? 'gold' : 'red'}">${kcLabel}</span>`;
         }
 
         return `
@@ -141,40 +142,56 @@ function renderExpanded(entry, data, isClues) {
   if (isClues) {
     return `
       <div class="col-expanded">
-        <div class="col-exp-stat">
-          <span class="col-exp-label">Completions</span>
-          <span class="col-exp-value">${entry.obtained.toLocaleString()}</span>
+        <div class="col-exp-row">
+          <div class="col-exp-stat">
+            <span class="col-exp-label">Completions</span>
+            <span class="col-exp-value">${entry.obtained.toLocaleString()}</span>
+          </div>
+          <div class="col-exp-stat">
+            <span class="col-exp-label">Unique rewards available</span>
+            <span class="col-exp-value">${entry.total}</span>
+          </div>
         </div>
-        <div class="col-exp-stat">
-          <span class="col-exp-label">Unique Items Available</span>
-          <span class="col-exp-value">${entry.total}</span>
-        </div>
-        <p class="col-exp-note">Per-item clue log data requires RuneLite plugin export.</p>
+        <p class="col-exp-note">Individual clue reward tracking requires the RuneLite Collection Log plugin.</p>
       </div>
     `;
   }
 
   const uniques = data?.uniques || [];
+  const kcText = entry.obtained > 0 ? `${entry.obtained.toLocaleString()} kc` : 'Not killed';
+
   return `
     <div class="col-expanded">
-      <div class="col-exp-header">
-        <div class="col-exp-stats">
-          <span class="col-exp-label">${hasKills ? 'Engaged' : 'Not killed'}</span>
-          ${hasKills ? '<span class="col-exp-killed-badge">✓ Killed</span>' : '<span class="col-exp-zero-badge">✗ 0 kc</span>'}
+      <div class="col-exp-row">
+        <div class="col-exp-stat">
+          <span class="col-exp-label">Kill Count</span>
+          <span class="col-exp-value ${hasKills ? 'text-gold' : 'text-dim'}">${kcText}</span>
         </div>
+        ${hasKills
+          ? '<span class="col-exp-killed-badge">✓ Visited</span>'
+          : '<span class="col-exp-zero-badge">✗ Never killed</span>'
+        }
       </div>
+
       ${uniques.length ? `
-        <div class="col-exp-label" style="margin-bottom:0.4rem">Notable Uniques</div>
+        <div class="col-exp-droptable-header">
+          <span class="col-exp-label">Notable Drop Table</span>
+          ${hasKills
+            ? '<span class="col-exp-hint">You have kills here — check your in-game log for exact items obtained</span>'
+            : '<span class="col-exp-hint">Kill this boss to start unlocking its collection log</span>'
+          }
+        </div>
         <div class="col-items-grid">
           ${uniques.map(u => `
-            <div class="col-item ${hasKills ? '' : 'locked'}" title="${escHtml(u.name)}">
+            <div class="col-item ${hasKills ? 'in-progress' : 'locked'}" title="${escHtml(u.name)}">
               <img src="${u.image}" class="col-item-img" alt="${escHtml(u.name)}" loading="lazy"
                    onerror="this.src='https://oldschool.runescape.wiki/images/Bank_filler.png'">
               <span class="col-item-name">${escHtml(u.name)}</span>
             </div>
           `).join('')}
         </div>
-      ` : '<p class="col-exp-note">No unique drop data available.</p>'}
+        <p class="col-exp-note">Per-item tracking (obtained/not obtained) requires the RuneLite Collection Log plugin + collectionlog.net.</p>
+      ` : '<p class="col-exp-note">No unique drop data mapped for this boss.</p>'}
     </div>
   `;
 }
