@@ -249,7 +249,10 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .entry-progress-fill.red { background: var(--red); }
 .entry-progress-fill.yellow { background: var(--yellow); }
 .entry-progress-fill.green { background: var(--green); }
-.entry-count { font-size: 0.78rem; color: var(--text-dim); min-width: 50px; text-align: right; }
+.entry-count { font-size: 0.78rem; color: var(--text-dim); min-width: 80px; text-align: right; }
+.clue-label { color: var(--yellow); }
+.clue-unique { color: var(--text-dim); font-size: 0.72rem; }
+.clue-completions { font-size: 0.8rem; color: var(--yellow); min-width: 100px; text-align: right; }
 
 /* ── Goals ── */
 .goals-page { display: grid; grid-template-columns: 340px 1fr; gap: 1rem; height: calc(100vh - 120px); }

@@ -110,53 +110,92 @@ async function refreshPlayerData(username) {
   }
   if (bossRows.length) db.insertBossSnapshotsBulk(bossRows);
 
-  // Collection log from TempleOSRS
-  try {
-    const templeRes = await fetch(
-      `${TEMPLE_BASE}/player_stats.php?player=${encodeURIComponent(username)}&bosses=1`,
-      { headers: { 'User-Agent': USER_AGENT } }
-    );
-    if (templeRes.ok) {
-      const templeData = await templeRes.json();
-      parseTempleCollection(playerId, templeData);
-    }
-  } catch (e) {
-    console.warn('TempleOSRS collection log unavailable:', e.message);
-  }
+  // Build collection log from WOM data we already have
+  parseWomCollection(playerId, latestSnapshot.data);
 
   db.setSetting('last_startup_fetch', new Date().toISOString());
   return { playerId, snappedAt, skills: skillRows.length, bosses: bossRows.length };
 }
 
-function parseTempleCollection(playerId, data) {
-  if (!data || data.error) return;
-  // Temple returns boss kill data; map known boss entries to collection log
-  const bossMap = {
-    'Abyssal Sire': 'Bosses', 'Alchemical Hydra': 'Bosses', 'Barrows Chests': 'Bosses',
-    'Bryophyta': 'Bosses', 'Callisto': 'Bosses', 'Cerberus': 'Bosses',
-    'Chambers of Xeric': 'Raids', 'Chaos Elemental': 'Bosses',
-    'Commander Zilyana': 'Bosses', 'Corporeal Beast': 'Bosses',
-    'Dagannoth Prime': 'Bosses', 'Dagannoth Rex': 'Bosses', 'Dagannoth Supreme': 'Bosses',
-    'General Graardor': 'Bosses', 'Giant Mole': 'Bosses', 'Grotesque Guardians': 'Bosses',
-    'Kalphite Queen': 'Bosses', 'King Black Dragon': 'Bosses', 'Kraken': 'Bosses',
-    "Kree'arra": 'Bosses', "K'ril Tsutsaroth": 'Bosses', 'Nex': 'Bosses',
-    'The Nightmare': 'Bosses', 'Phantom Muspah': 'Bosses', 'Sarachnis': 'Bosses',
-    'Scorpia': 'Bosses', 'Skotizo': 'Bosses', 'Tempoross': 'Minigames',
-    'The Gauntlet': 'Bosses', 'Theatre of Blood': 'Raids', 'Thermonuclear Smoke Devil': 'Bosses',
-    'Tombs of Amascut': 'Raids', 'TzKal-Zuk': 'Bosses', 'TzTok-Jad': 'Bosses',
-    'Vorkath': 'Bosses', 'Wintertodt': 'Minigames', 'Zalcano': 'Minigames', 'Zulrah': 'Bosses',
-    'Vardorvis': 'Bosses', 'Duke Sucellus': 'Bosses', 'The Leviathan': 'Bosses', 'The Whisperer': 'Bosses',
-    'Clue Scrolls (beginner)': 'Clues', 'Clue Scrolls (easy)': 'Clues',
-    'Clue Scrolls (medium)': 'Clues', 'Clue Scrolls (hard)': 'Clues',
-    'Clue Scrolls (elite)': 'Clues', 'Clue Scrolls (master)': 'Clues',
+function parseWomCollection(playerId, snapData) {
+  if (!snapData) return;
+
+  // ── Clue scrolls (from WOM activities) ───────────────────────────────────
+  // Unique item counts per tier from OSRS wiki (used as total for progress display)
+  const clueMap = {
+    'clue_scrolls_beginner': { name: 'Clue Scrolls (Beginner)', uniqueItems: 19 },
+    'clue_scrolls_easy':     { name: 'Clue Scrolls (Easy)',     uniqueItems: 78 },
+    'clue_scrolls_medium':   { name: 'Clue Scrolls (Medium)',   uniqueItems: 130 },
+    'clue_scrolls_hard':     { name: 'Clue Scrolls (Hard)',     uniqueItems: 141 },
+    'clue_scrolls_elite':    { name: 'Clue Scrolls (Elite)',    uniqueItems: 180 },
+    'clue_scrolls_master':   { name: 'Clue Scrolls (Master)',   uniqueItems: 141 },
+  };
+  const acts = snapData.activities || {};
+  for (const [key, { name: displayName, uniqueItems }] of Object.entries(clueMap)) {
+    const score = acts[key]?.score ?? -1;
+    if (score >= 0) {
+      // obtained = completions count (WOM doesn't give unique item counts per tier)
+      // total = unique items available in that tier (from OSRS wiki)
+      db.upsertCollectionLog(playerId, 'Clues', displayName, score, uniqueItems);
+    }
+  }
+
+  // ── Total unique items logged — stored separately for the summary card ────
+  const totalLogged = acts.collections_logged?.score ?? -1;
+  if (totalLogged >= 0) {
+    db.upsertCollectionLog(playerId, '_summary', 'collections_logged', totalLogged, 1764);
+  }
+
+  // ── Boss log status — derived from boss kills we already store ────────────
+  const BOSS_CATEGORY = {
+    abyssal_sire: 'Bosses', alchemical_hydra: 'Bosses', barrows_chests: 'Bosses',
+    bryophyta: 'Bosses', callisto: 'Bosses', calvarion: 'Bosses', cerberus: 'Bosses',
+    chambers_of_xeric: 'Raids', chambers_of_xeric_challenge_mode: 'Raids',
+    chaos_elemental: 'Bosses', chaos_fanatic: 'Bosses',
+    commander_zilyana: 'GWD', corporeal_beast: 'Bosses',
+    dagannoth_prime: 'DKs', dagannoth_rex: 'DKs', dagannoth_supreme: 'DKs',
+    duke_sucellus: 'Bosses', general_graardor: 'GWD', giant_mole: 'Bosses',
+    grotesque_guardians: 'Bosses', hespori: 'Bosses', kalphite_queen: 'Bosses',
+    king_black_dragon: 'Bosses', kraken: 'Bosses', kreearra: 'GWD',
+    kril_tsutsaroth: 'GWD', nex: 'GWD', nightmare: 'Bosses',
+    phosanis_nightmare: 'Bosses', obor: 'Bosses', phantom_muspah: 'Bosses',
+    sarachnis: 'Bosses', scorpia: 'Bosses', skotizo: 'Bosses',
+    sol_heredit: 'Bosses', tempoross: 'Minigames', the_gauntlet: 'Bosses',
+    the_corrupted_gauntlet: 'Bosses', the_leviathan: 'Bosses', the_whisperer: 'Bosses',
+    theatre_of_blood: 'Raids', theatre_of_blood_hard_mode: 'Raids',
+    thermonuclear_smoke_devil: 'Bosses', tombs_of_amascut: 'Raids',
+    tombs_of_amascut_expert: 'Raids', tzkal_zuk: 'Bosses', tztok_jad: 'Bosses',
+    vardorvis: 'Bosses', venenatis: 'Bosses', vetion: 'Bosses', vorkath: 'Bosses',
+    wintertodt: 'Minigames', zalcano: 'Minigames', zulrah: 'Bosses',
   };
 
-  const info = data.info || {};
-  for (const [name, category] of Object.entries(bossMap)) {
-    const key = name.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
-    const val = info[key] || info[name];
-    if (val !== undefined && val !== null) {
-      db.upsertCollectionLog(playerId, category, name, parseInt(val) > 0 ? 1 : 0, 1);
+  const BOSS_DISPLAY = {
+    abyssal_sire: 'Abyssal Sire', alchemical_hydra: 'Alchemical Hydra', barrows_chests: 'Barrows',
+    bryophyta: 'Bryophyta', callisto: 'Callisto', calvarion: "Calvar'ion", cerberus: 'Cerberus',
+    chambers_of_xeric: 'Chambers of Xeric', chambers_of_xeric_challenge_mode: 'CoX Challenge Mode',
+    chaos_elemental: 'Chaos Elemental', chaos_fanatic: 'Chaos Fanatic',
+    commander_zilyana: 'Commander Zilyana', corporeal_beast: 'Corporeal Beast',
+    dagannoth_prime: 'Dagannoth Prime', dagannoth_rex: 'Dagannoth Rex', dagannoth_supreme: 'Dagannoth Supreme',
+    duke_sucellus: 'Duke Sucellus', general_graardor: 'General Graardor', giant_mole: 'Giant Mole',
+    grotesque_guardians: 'Grotesque Guardians', hespori: 'Hespori', kalphite_queen: 'Kalphite Queen',
+    king_black_dragon: 'King Black Dragon', kraken: 'Kraken', kreearra: "Kree'arra",
+    kril_tsutsaroth: "K'ril Tsutsaroth", nex: 'Nex', nightmare: 'The Nightmare',
+    phosanis_nightmare: "Phosani's Nightmare", obor: 'Obor', phantom_muspah: 'Phantom Muspah',
+    sarachnis: 'Sarachnis', scorpia: 'Scorpia', skotizo: 'Skotizo',
+    sol_heredit: 'Sol Heredit', tempoross: 'Tempoross', the_gauntlet: 'The Gauntlet',
+    the_corrupted_gauntlet: 'Corrupted Gauntlet', the_leviathan: 'The Leviathan', the_whisperer: 'The Whisperer',
+    theatre_of_blood: 'Theatre of Blood', theatre_of_blood_hard_mode: 'ToB Hard Mode',
+    thermonuclear_smoke_devil: 'Thermonuclear Smoke Devil', tombs_of_amascut: 'Tombs of Amascut',
+    tombs_of_amascut_expert: 'ToA Expert Mode', tzkal_zuk: 'TzKal-Zuk', tztok_jad: 'TzTok-Jad',
+    vardorvis: 'Vardorvis', venenatis: 'Venenatis', vetion: "Vet'ion", vorkath: 'Vorkath',
+    wintertodt: 'Wintertodt', zalcano: 'Zalcano', zulrah: 'Zulrah',
+  };
+
+  const bossData = snapData.bosses || {};
+  for (const [key, category] of Object.entries(BOSS_CATEGORY)) {
+    const kills = bossData[key]?.kills ?? -1;
+    if (kills >= 0) {
+      db.upsertCollectionLog(playerId, category, BOSS_DISPLAY[key] || key, kills > 0 ? 1 : 0, 1);
     }
   }
 }
@@ -291,14 +330,19 @@ app.get('/api/collection/:username', (req, res) => {
   if (!player) return res.status(404).json({ error: 'Player not found' });
   const rows = db.getCollection(player.id);
   const grouped = {};
-  let totalObtained = 0, totalPossible = 0;
+  let summaryObtained = 0, summaryTotal = 1764;
   for (const row of rows) {
+    if (row.category === '_summary' || row.category === 'Summary') {
+      if (row.category === '_summary') {
+        summaryObtained = row.obtained;
+        summaryTotal = row.total;
+      }
+      continue; // don't include in category display
+    }
     if (!grouped[row.category]) grouped[row.category] = [];
     grouped[row.category].push({ log_name: row.log_name, obtained: row.obtained, total: row.total });
-    totalObtained += row.obtained;
-    totalPossible += row.total;
   }
-  res.json({ collection: grouped, summary: { total_obtained: totalObtained, total_possible: totalPossible } });
+  res.json({ collection: grouped, summary: { total_obtained: summaryObtained, total_possible: summaryTotal } });
 });
 
 // ── Goals ─────────────────────────────────────────────────────────────────────

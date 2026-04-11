@@ -6,7 +6,7 @@ export async function renderCollection(username, container) {
   const hasData = summary.total_possible > 0;
   const summaryPct = hasData ? Math.round((summary.total_obtained / summary.total_possible) * 100) : 0;
 
-  const CATEGORY_ORDER = ['Bosses', 'Raids', 'Clues', 'Minigames', 'Other'];
+  const CATEGORY_ORDER = ['Bosses', 'Raids', 'GWD', 'DKs', 'Clues', 'Minigames', 'Other'];
 
   function pctClass(pct) {
     if (pct === 0) return 'red';
@@ -15,6 +15,8 @@ export async function renderCollection(username, container) {
   }
 
   function renderCategory(category, entries) {
+    const isClues = category === 'Clues';
+    // For clues, catObtained = total completions; catTotal = sum of unique items per tier
     const catObtained = entries.reduce((s, e) => s + e.obtained, 0);
     const catTotal = entries.reduce((s, e) => s + e.total, 0);
     const catPct = catTotal > 0 ? Math.round((catObtained / catTotal) * 100) : 0;
@@ -24,15 +26,31 @@ export async function renderCollection(username, container) {
         <summary class="category-header">
           <span class="cat-name">${category}</span>
           <div class="cat-progress-wrap">
-            <div class="cat-progress-bar">
-              <div class="cat-progress-fill ${pctClass(catPct)}" style="width:${catPct}%"></div>
-            </div>
-            <span class="cat-count">${catObtained} / ${catTotal}</span>
+            ${isClues
+              ? `<span class="cat-count clue-completions">${catObtained} completions</span>`
+              : `<div class="cat-progress-bar">
+                  <div class="cat-progress-fill ${pctClass(catPct)}" style="width:${catPct}%"></div>
+                </div>
+                <span class="cat-count">${catObtained} / ${catTotal}</span>`
+            }
           </div>
         </summary>
         <div class="collection-entries">
           ${entries.map(entry => {
             const pct = entry.total > 0 ? Math.round((entry.obtained / entry.total) * 100) : 0;
+            if (isClues) {
+              // Show completion count with a note about unique items available
+              const hasAny = entry.obtained > 0;
+              return `
+                <div class="collection-entry">
+                  <span class="entry-name">${entry.log_name}</span>
+                  <div class="entry-progress-bar">
+                    <div class="entry-progress-fill ${hasAny ? 'yellow' : 'red'}" style="width:${hasAny ? Math.min(pct, 100) : 0}%"></div>
+                  </div>
+                  <span class="entry-count">${entry.obtained} <span class="clue-label">done</span> <span class="clue-unique">/ ${entry.total} unique</span></span>
+                </div>
+              `;
+            }
             return `
               <div class="collection-entry">
                 <span class="entry-name">${entry.log_name}</span>
