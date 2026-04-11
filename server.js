@@ -18,6 +18,7 @@ const anthropic = process.env.CLAUDE_API_KEY && process.env.CLAUDE_API_KEY !== '
 
 const WOM_BASE = 'https://api.wiseoldman.net/v2';
 const TEMPLE_BASE = 'https://templeosrs.com/api';
+const RUNEPROFILE_BASE = 'https://api.runeprofile.com';
 const USER_AGENT = 'OSRS-Tracker/1.0 (personal progress tracker)';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -44,6 +45,35 @@ async function womFetch(path) {
     throw Object.assign(new Error(`WOM ${path}: ${res.status}`), { status: res.status, body: text });
   }
   return res.json();
+}
+
+// Fetch per-item collection log data from RuneProfile
+async function fetchRuneProfile(username) {
+  try {
+    const res = await fetch(
+      `${RUNEPROFILE_BASE}/profiles/${encodeURIComponent(username)}`,
+      { headers: { 'User-Agent': USER_AGENT } }
+    );
+    if (!res.ok) {
+      console.warn(`[RuneProfile] ${username}: HTTP ${res.status} — skipping per-item data`);
+      return null;
+    }
+    const data = await res.json();
+    // RuneProfile returns { items: [{id, name, quantity, createdAt}] }
+    if (!data || !Array.isArray(data.items)) {
+      console.warn(`[RuneProfile] ${username}: unexpected response shape`);
+      return null;
+    }
+    return data.items.map(item => ({
+      id:         item.id,
+      name:       item.name,
+      quantity:   item.quantity || 1,
+      obtainedAt: item.createdAt || null,
+    }));
+  } catch (e) {
+    console.warn(`[RuneProfile] ${username}: ${e.message} — skipping per-item data`);
+    return null;
+  }
 }
 
 // Core refresh: fetch latest stats from WOM, store snapshots
@@ -112,6 +142,13 @@ async function refreshPlayerData(username) {
 
   // Build collection log from WOM data we already have
   parseWomCollection(playerId, latestSnapshot.data);
+
+  // Fetch per-item obtained data from RuneProfile (best-effort, non-blocking)
+  const rpItems = await fetchRuneProfile(username);
+  if (rpItems && rpItems.length > 0) {
+    db.upsertCollectionItems(playerId, rpItems);
+    console.log(`[RuneProfile] Stored ${rpItems.length} obtained items for ${username}`);
+  }
 
   db.setSetting('last_startup_fetch', new Date().toISOString());
   return { playerId, snappedAt, skills: skillRows.length, bosses: bossRows.length };
@@ -357,7 +394,16 @@ app.get('/api/collection/:username', (req, res) => {
     if (!grouped[row.category]) grouped[row.category] = [];
     grouped[row.category].push({ log_name: row.log_name, obtained: row.obtained, total: row.total });
   }
-  res.json({ collection: grouped, summary: { total_obtained: summaryObtained, total_possible: summaryTotal } });
+
+  // Include per-item obtained data from RuneProfile
+  const collItems = db.getCollectionItems(player.id);
+  const obtainedItemNames = collItems.map(i => i.item_name);
+
+  res.json({
+    collection: grouped,
+    summary: { total_obtained: summaryObtained, total_possible: summaryTotal },
+    obtained_items: obtainedItemNames,
+  });
 });
 
 // ── Goals ─────────────────────────────────────────────────────────────────────

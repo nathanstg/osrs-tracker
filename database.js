@@ -22,18 +22,20 @@ function save(data) {
 }
 
 function getDB() {
-  return load() || {
-    players:          [],
-    skill_snapshots:  [],
-    boss_snapshots:   [],
-    collection_log:   [],
-    goals:            [],
-    settings: {
+  const db = load() || {};
+  return {
+    players:          db.players          || [],
+    skill_snapshots:  db.skill_snapshots  || [],
+    boss_snapshots:   db.boss_snapshots   || [],
+    collection_log:   db.collection_log   || [],
+    collection_items: db.collection_items || [],
+    goals:            db.goals            || [],
+    settings: db.settings || {
       default_username:       '',
       snapshot_interval_hours: '6',
       last_startup_fetch:     '',
     },
-    _nextId: { players: 1, skills: 1, bosses: 1, collection: 1, goals: 1 },
+    _nextId: db._nextId || { players: 1, skills: 1, bosses: 1, collection: 1, goals: 1 },
   };
 }
 
@@ -225,6 +227,29 @@ function getCollection(playerId) {
     .sort((a, b) => a.log_name.localeCompare(b.log_name));
 }
 
+// ── Collection Items (RuneProfile per-item obtained data) ─────────────────────
+
+function upsertCollectionItems(playerId, items) {
+  // items: array of { id, name, quantity, obtainedAt }
+  const db = getDB();
+  // Replace all items for this player
+  db.collection_items = db.collection_items.filter(c => c.player_id !== playerId);
+  for (const item of items) {
+    db.collection_items.push({
+      player_id:   playerId,
+      item_id:     item.id,
+      item_name:   item.name,
+      quantity:    item.quantity,
+      obtained_at: item.obtainedAt || null,
+    });
+  }
+  save(db);
+}
+
+function getCollectionItems(playerId) {
+  return getDB().collection_items.filter(c => c.player_id === playerId);
+}
+
 // ── Goals ─────────────────────────────────────────────────────────────────────
 
 function insertGoal(playerId, goalText, requirementsJson) {
@@ -274,6 +299,7 @@ module.exports = {
   insertSkillSnapshotsBulk, insertSkillSnapshotsBulkIgnore, getLatestSkills, getSkillHistory,
   insertBossSnapshotsBulk, getLatestBosses, getBossHistory,
   upsertCollectionLog, getCollection,
+  upsertCollectionItems, getCollectionItems,
   insertGoal, getGoals, updateGoalStatus, deleteGoal,
   getSetting, setSetting,
 };
