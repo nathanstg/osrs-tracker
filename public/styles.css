@@ -83,6 +83,12 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 }
 .header-right { display: flex; align-items: center; gap: 0.8rem; }
 .last-updated { color: var(--text-dim); font-size: 0.8rem; white-space: nowrap; }
+.btn-sound {
+  background: none; border: 1px solid var(--border); border-radius: 6px;
+  padding: 0.3rem 0.5rem; cursor: pointer; font-size: 1rem; line-height: 1;
+  transition: border-color 0.15s;
+}
+.btn-sound:hover { border-color: var(--gold); }
 
 /* ── Buttons ── */
 .btn-primary {

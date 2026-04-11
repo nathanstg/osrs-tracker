@@ -1,3 +1,4 @@
+import { playClick, toggleSound, isSoundEnabled } from './sound.js';
 import { renderOverview } from './pages/overview.js';
 import { renderSkills } from './pages/skills.js';
 import { renderBosses } from './pages/bosses.js';
@@ -127,13 +128,19 @@ async function doRefresh(isFirstTime = false) {
 // ── Init ──────────────────────────────────────────────────────────────────────
 
 async function init() {
+  // Sound toggle
+  const soundBtn = document.getElementById('sound-btn');
+  const updateSoundBtn = () => { soundBtn.textContent = isSoundEnabled() ? '🔉' : '🔇'; };
+  updateSoundBtn();
+  soundBtn.addEventListener('click', () => { toggleSound(); updateSoundBtn(); });
+
   // Tab buttons
   document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => renderTab(btn.dataset.tab));
+    btn.addEventListener('click', () => { playClick(); renderTab(btn.dataset.tab); });
   });
 
   // Refresh button
-  document.getElementById('refresh-btn').addEventListener('click', () => doRefresh(false));
+  document.getElementById('refresh-btn').addEventListener('click', () => { playClick(); doRefresh(false); });
 
   // Username save on enter or blur
   const usernameInput = document.getElementById('username-input');
@@ -142,6 +149,7 @@ async function init() {
     if (e.key === 'Enter') saveUsername(usernameInput.value, accountTypeSelect.value);
   });
   document.getElementById('save-username-btn').addEventListener('click', () => {
+    playClick();
     saveUsername(usernameInput.value, accountTypeSelect.value);
   });
 
