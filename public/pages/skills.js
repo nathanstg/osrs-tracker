@@ -50,6 +50,7 @@ export async function renderSkills(username, container) {
         <div class="modal-header">
           <span id="chart-title">Skill History</span>
           <div class="period-btns">
+            <button class="period-btn" data-period="day">Day</button>
             <button class="period-btn active" data-period="week">Week</button>
             <button class="period-btn" data-period="month">Month</button>
             <button class="period-btn" data-period="3months">3M</button>
@@ -100,7 +101,10 @@ export async function renderSkills(username, container) {
 
       const labels = data.map(d => d.snapped_at);
       const rankData = data.map(d => d.rank);
-      const levelData = data.map(d => d.level);
+      const baseXp = data[0]?.xp ?? 0;
+      const xpGainedData = data.map(d => (d.xp ?? 0) - baseXp);
+
+      const unitMap = { day: 'hour', week: 'day', month: 'week', '3months': 'month', year: 'month' };
 
       activeChart = new Chart(canvas, {
         type: 'line',
@@ -117,12 +121,12 @@ export async function renderSkills(username, container) {
               pointRadius: data.length > 30 ? 0 : 3,
             },
             {
-              label: 'Level',
-              data: levelData,
+              label: 'XP Gained',
+              data: xpGainedData,
               borderColor: '#5fa85f',
               backgroundColor: 'rgba(95,168,95,0.1)',
               tension: 0.3,
-              yAxisID: 'yLevel',
+              yAxisID: 'yXP',
               pointRadius: data.length > 30 ? 0 : 3,
             }
           ]
@@ -136,13 +140,17 @@ export async function renderSkills(username, container) {
             tooltip: {
               callbacks: {
                 title: (items) => new Date(items[0].label).toLocaleDateString(),
+                afterBody: (items) => {
+                  const idx = items[0]?.dataIndex;
+                  return (idx !== undefined && data[idx]) ? [`Level: ${data[idx].level}`] : [];
+                },
               }
             }
           },
           scales: {
             x: {
               type: 'time',
-              time: { unit: period === 'week' ? 'day' : period === 'month' ? 'week' : 'month' },
+              time: { unit: unitMap[period] || 'day' },
               ticks: { color: '#999', maxRotation: 0 },
               grid: { color: '#2a2a2a' },
             },
@@ -153,11 +161,14 @@ export async function renderSkills(username, container) {
               ticks: { color: '#c0a830', callback: v => v?.toLocaleString() },
               grid: { color: '#2a2a2a' },
             },
-            yLevel: {
+            yXP: {
               position: 'right',
-              min: 1, max: 99,
-              title: { display: true, text: 'Level', color: '#5fa85f' },
-              ticks: { color: '#5fa85f' },
+              min: 0,
+              title: { display: true, text: 'XP Gained', color: '#5fa85f' },
+              ticks: {
+                color: '#5fa85f',
+                callback: v => v >= 1e6 ? (v / 1e6).toFixed(1) + 'm' : v >= 1e3 ? (v / 1e3).toFixed(0) + 'k' : v,
+              },
               grid: { drawOnChartArea: false },
             }
           }
@@ -173,7 +184,7 @@ export async function renderSkills(username, container) {
   window.__openSkillChart = (skill) => {
     currentSkill = skill;
     currentPeriod = 'week';
-    container.querySelectorAll('.period-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+    container.querySelectorAll('.period-btn').forEach(b => b.classList.toggle('active', b.dataset.period === 'week'));
     document.getElementById('chart-modal').classList.remove('hidden');
     loadChart(skill, 'week');
   };

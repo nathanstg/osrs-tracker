@@ -28,6 +28,7 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 function periodToDate(period) {
   const now = new Date();
   switch (period) {
+    case 'day':     return new Date(now - 864e5).toISOString();
     case 'week':    return new Date(now - 7 * 864e5).toISOString();
     case 'month':   return new Date(now - 30 * 864e5).toISOString();
     case '3months': return new Date(now - 90 * 864e5).toISOString();
