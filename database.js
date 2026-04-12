@@ -113,6 +113,8 @@ function deletePlayer(username) {
   db.boss_snapshots   = db.boss_snapshots.filter(s => s.player_id !== player.id);
   db.collection_log   = db.collection_log.filter(c => c.player_id !== player.id);
   db.goals            = db.goals.filter(g => g.player_id !== player.id);
+  db.drop_trackers    = (db.drop_trackers || []).filter(t => t.player_id !== player.id);
+  db.milestone_history = (db.milestone_history || []).filter(m => m.player_id !== player.id);
   save(db);
 }
 
@@ -281,6 +283,44 @@ function deleteGoal(goalId) {
   save(db);
 }
 
+// ── Drop Trackers ─────────────────────────────────────────────────────────────
+
+function insertDropTracker(playerId, bossKey, itemName, dropRate, baselineKc) {
+  const db = getDB();
+  db.drop_trackers = db.drop_trackers || [];
+  db._nextId.drops = db._nextId.drops || 1;
+  const id = nextId(db, 'drops');
+  db.drop_trackers.push({
+    id, player_id: playerId, boss_key: bossKey, item_name: itemName,
+    drop_rate: dropRate, baseline_kc: baselineKc, status: 'active',
+    created_at: now(), received_at: null,
+  });
+  save(db);
+  return id;
+}
+
+function getDropTrackers(playerId) {
+  const db = getDB();
+  db.drop_trackers = db.drop_trackers || [];
+  return db.drop_trackers
+    .filter(t => t.player_id === playerId)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+function markDropReceived(trackerId) {
+  const db = getDB();
+  db.drop_trackers = db.drop_trackers || [];
+  const t = db.drop_trackers.find(t => t.id === trackerId);
+  if (t) { t.status = 'received'; t.received_at = now(); save(db); }
+}
+
+function deleteDropTracker(trackerId) {
+  const db = getDB();
+  db.drop_trackers = db.drop_trackers || [];
+  db.drop_trackers = db.drop_trackers.filter(t => t.id !== trackerId);
+  save(db);
+}
+
 // ── Milestone History ─────────────────────────────────────────────────────────
 
 function insertMilestone(playerId, type, message, achievedAt) {
@@ -322,6 +362,7 @@ module.exports = {
   upsertCollectionLog, getCollection,
   upsertCollectionItems, getCollectionItems,
   insertGoal, getGoals, updateGoalStatus, deleteGoal,
+  insertDropTracker, getDropTrackers, markDropReceived, deleteDropTracker,
   insertMilestone, getMilestoneHistory,
   getSetting, setSetting,
 };

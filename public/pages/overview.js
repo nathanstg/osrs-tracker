@@ -25,7 +25,7 @@ export async function renderOverview(username, container) {
   const data = await apiFetch(`/api/overview/${encodeURIComponent(username)}`);
   const { player, week_xp_gained, skill_gains, boss_gains,
           collection_obtained, collection_pct, active_goals, active_goals_list,
-          recent_milestones = [] } = data;
+          recent_milestones = [], active_drops = [] } = data;
 
   const badge = ACCOUNT_BADGES[player.account_type];
   const maxXp = skill_gains.length ? skill_gains[0].xp_gained : 1;
@@ -95,6 +95,25 @@ export async function renderOverview(username, container) {
 
         <!-- Right: Boss Gains + Goals -->
         <div class="ov-right-col">
+
+          <!-- Drop Trackers -->
+          <div class="ov-section">
+            <div class="ov-section-header">
+              <h2 class="ov-section-title">Drop Trackers</h2>
+            </div>
+            ${active_drops.length === 0
+              ? '<p class="ov-empty">No active drop trackers.</p>'
+              : `<div class="ov-drop-list">
+                  ${active_drops.map(d => `
+                    <div class="ov-drop-row">
+                      <span class="ov-drop-name">${escHtml(BOSS_DISPLAY[d.boss_key] || d.boss_key)} &rarr; ${escHtml(d.item_name)}</span>
+                      <span class="ov-drop-kc">${fmt(d.kc_gained)} KC</span>
+                      <span class="ov-drop-prob">${Math.round((d.probability || 0) * 100)}%</span>
+                    </div>
+                  `).join('')}
+                </div>`
+            }
+          </div>
 
           <!-- Boss Progress -->
           <div class="ov-section">

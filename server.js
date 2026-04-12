@@ -632,6 +632,13 @@ app.get('/api/overview/:username', (req, res) => {
   // Recent milestone history
   const recentMilestones = db.getMilestoneHistory(player.id, 10);
 
+  // Active drop trackers (up to 3 for the overview widget)
+  const allTrackers = db.getDropTrackers(player.id);
+  const activeDrop = enrichTrackers(
+    allTrackers.filter(t => t.status === 'active').slice(0, 3),
+    latestBosses
+  );
+
   res.json({
     player: {
       username: player.username,
@@ -648,6 +655,7 @@ app.get('/api/overview/:username', (req, res) => {
     active_goals: goals.length,
     active_goals_list: activeGoalsList,
     recent_milestones: recentMilestones,
+    active_drops: activeDrop,
   });
 });
 
@@ -686,6 +694,48 @@ app.get('/api/heatmap/:username', (req, res) => {
   const bestDayXp = days.reduce((max, d) => Math.max(max, d.xp_gained), 0);
 
   res.json({ days, total_active_days: activeDays, best_day_xp: bestDayXp });
+});
+
+// ── Drop Trackers ─────────────────────────────────────────────────────────────
+
+function enrichTrackers(trackers, latestBosses) {
+  const kcMap = Object.fromEntries(latestBosses.map(b => [b.boss, b.kills || 0]));
+  return trackers.map(t => {
+    const kcGained = Math.max(0, (kcMap[t.boss_key] || 0) - t.baseline_kc);
+    const prob = t.drop_rate > 0 ? 1 - Math.pow(1 - 1 / t.drop_rate, kcGained) : 0;
+    return { ...t, kc_gained: kcGained, probability: prob };
+  });
+}
+
+app.get('/api/drops/:username', (req, res) => {
+  const player = db.getPlayerByUsername(req.params.username);
+  if (!player) return res.status(404).json({ error: 'Player not found' });
+  const trackers = db.getDropTrackers(player.id);
+  const enriched = enrichTrackers(trackers, db.getLatestBosses(player.id));
+  res.json({ trackers: enriched });
+});
+
+app.post('/api/drops', (req, res) => {
+  const { username, boss_key, item_name, drop_rate } = req.body;
+  if (!username || !boss_key || !item_name || !drop_rate)
+    return res.status(400).json({ error: 'username, boss_key, item_name, drop_rate required' });
+  const player = db.getPlayerByUsername(username);
+  if (!player) return res.status(404).json({ error: 'Player not found' });
+  const latestBosses = db.getLatestBosses(player.id);
+  const bossSnap = latestBosses.find(b => b.boss === boss_key);
+  const baselineKc = bossSnap ? (bossSnap.kills || 0) : 0;
+  const id = db.insertDropTracker(player.id, boss_key, item_name, parseInt(drop_rate), baselineKc);
+  res.json({ success: true, id, baseline_kc: baselineKc });
+});
+
+app.patch('/api/drops/:id', (req, res) => {
+  db.markDropReceived(parseInt(req.params.id));
+  res.json({ success: true });
+});
+
+app.delete('/api/drops/:id', (req, res) => {
+  db.deleteDropTracker(parseInt(req.params.id));
+  res.json({ success: true });
 });
 
 // ── Goal Suggestions ──────────────────────────────────────────────────────────

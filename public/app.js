@@ -4,6 +4,7 @@ import { renderSkills } from './pages/skills.js';
 import { renderBosses } from './pages/bosses.js';
 import { renderCollection } from './pages/collection.js';
 import { renderGoals } from './pages/goals.js';
+import { renderDrops } from './pages/drops.js';
 
 let currentUsername = null;
 let activeTab = 'overview';
@@ -74,6 +75,7 @@ async function renderTab(tab) {
       case 'bosses':     await renderBosses(currentUsername, content); break;
       case 'collection': await renderCollection(currentUsername, content); break;
       case 'goals':      await renderGoals(currentUsername, content); break;
+      case 'drops':      await renderDrops(currentUsername, content); break;
     }
   } catch (e) {
     content.innerHTML = `<div class="error-state">Failed to load: ${e.message}</div>`;
