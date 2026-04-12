@@ -140,8 +140,104 @@ export async function renderOverview(username, container) {
 
         </div>
       </div>
+
+      <!-- Activity Heatmap (loaded async) -->
+      <div id="ov-heatmap-placeholder" class="ov-section ov-heatmap-placeholder">
+        <div class="ov-section-header"><h2 class="ov-section-title">Activity (Last Year)</h2></div>
+        <p class="ov-empty">Loading activity...</p>
+      </div>
+
     </div>
   `;
+
+  // Load heatmap after main content is rendered
+  renderHeatmap(username);
+}
+
+async function renderHeatmap(username) {
+  const placeholder = document.getElementById('ov-heatmap-placeholder');
+  if (!placeholder) return;
+
+  try {
+    const data = await apiFetch(`/api/heatmap/${encodeURIComponent(username)}`);
+    const { days, total_active_days } = data;
+
+    // Determine day-of-week padding so the grid starts on Monday
+    const firstDate = new Date(days[0].date + 'T12:00:00');
+    const firstDow = (firstDate.getDay() + 6) % 7; // 0=Mon … 6=Sun
+
+    const allCells = [
+      ...Array(firstDow).fill({ date: null, xp_gained: 0, empty: true }),
+      ...days.map(d => ({ ...d, empty: false })),
+    ];
+    const numCols = Math.ceil(allCells.length / 7);
+
+    // Build month labels — show month name at first column of each new month
+    let lastMonth = -1;
+    const monthSpans = [];
+    for (let col = 0; col < numCols; col++) {
+      const cell = allCells[col * 7];
+      if (cell && !cell.empty && cell.date) {
+        const d = new Date(cell.date + 'T12:00:00');
+        const month = d.getMonth();
+        if (month !== lastMonth) {
+          monthSpans.push(
+            `<span style="grid-column:${col + 1}">${d.toLocaleString('default', { month: 'short' })}</span>`
+          );
+          lastMonth = month;
+        }
+      }
+    }
+
+    // Build cells
+    const cellsHTML = allCells.map(c => {
+      if (c.empty) return '<div class="heatmap-cell heat-empty"></div>';
+      const tier = xpTier(c.xp_gained);
+      const tip = c.xp_gained > 0
+        ? `${c.date}: +${formatNumber(c.xp_gained)} XP`
+        : (c.date || '');
+      return `<div class="heatmap-cell heat-${tier}" title="${escHtml(tip)}"></div>`;
+    }).join('');
+
+    placeholder.outerHTML = `
+      <div class="ov-section ov-heatmap-section">
+        <div class="ov-section-header">
+          <h2 class="ov-section-title">Activity (Last Year)</h2>
+          <span class="ov-section-total">${total_active_days} active day${total_active_days !== 1 ? 's' : ''}</span>
+        </div>
+        <div class="heatmap-outer">
+          <div class="heatmap-row">
+            <div class="heatmap-day-labels">
+              <span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span>
+            </div>
+            <div class="heatmap-inner">
+              <div class="heatmap-months" style="--cols:${numCols}">${monthSpans.join('')}</div>
+              <div class="heatmap-grid">${cellsHTML}</div>
+            </div>
+          </div>
+          <div class="heatmap-legend">
+            <span class="heatmap-legend-label">Less</span>
+            <div class="heatmap-cell heat-0"></div>
+            <div class="heatmap-cell heat-1"></div>
+            <div class="heatmap-cell heat-2"></div>
+            <div class="heatmap-cell heat-3"></div>
+            <div class="heatmap-cell heat-4"></div>
+            <span class="heatmap-legend-label">More</span>
+          </div>
+        </div>
+      </div>
+    `;
+  } catch (e) {
+    document.getElementById('ov-heatmap-placeholder')?.remove();
+  }
+}
+
+function xpTier(xp) {
+  if (!xp || xp <= 0) return 0;
+  if (xp < 10000) return 1;
+  if (xp < 100000) return 2;
+  if (xp < 500000) return 3;
+  return 4;
 }
 
 function escHtml(str) {

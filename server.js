@@ -595,6 +595,43 @@ app.get('/api/overview/:username', (req, res) => {
   });
 });
 
+// ── Activity Heatmap ─────────────────────────────────────────────────────────
+
+app.get('/api/heatmap/:username', (req, res) => {
+  const player = db.getPlayerByUsername(req.params.username);
+  if (!player) return res.status(404).json({ error: 'Player not found' });
+
+  const since = periodToDate('year');
+  const snapshots = db.getSkillHistory(player.id, 'overall', since);
+
+  // Walk consecutive snapshot pairs, accumulate XP deltas per local date
+  const dayMap = new Map();
+  for (let i = 1; i < snapshots.length; i++) {
+    const prev = snapshots[i - 1];
+    const curr = snapshots[i];
+    const delta = (curr.xp || 0) - (prev.xp || 0);
+    if (delta <= 0) continue;
+    // 'sv' locale gives YYYY-MM-DD in local time
+    const date = new Date(curr.snapped_at).toLocaleDateString('sv');
+    dayMap.set(date, (dayMap.get(date) || 0) + delta);
+  }
+
+  // Build a 365-day array ending today
+  const today = new Date();
+  const days = [];
+  for (let i = 364; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const dateStr = d.toLocaleDateString('sv');
+    days.push({ date: dateStr, xp_gained: dayMap.get(dateStr) || 0 });
+  }
+
+  const activeDays = days.filter(d => d.xp_gained > 0).length;
+  const bestDayXp = days.reduce((max, d) => Math.max(max, d.xp_gained), 0);
+
+  res.json({ days, total_active_days: activeDays, best_day_xp: bestDayXp });
+});
+
 // ── Goal Suggestions ──────────────────────────────────────────────────────────
 
 const SUGGESTION_SYSTEM_PROMPT = `You are an expert Old School RuneScape advisor. Analyze the player's current stats and suggest exactly 3 personalised next goals.
