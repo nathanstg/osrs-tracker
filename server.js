@@ -187,6 +187,11 @@ async function refreshPlayerData(username) {
     ? detectMilestones(oldSkills, db.getLatestSkills(playerId), oldBosses, db.getLatestBosses(playerId))
     : [];
 
+  // Persist detected milestones to history
+  if (milestones.length) {
+    milestones.forEach(m => db.insertMilestone(playerId, m.type, m.message, snappedAt));
+  }
+
   // Build collection log from WOM data we already have
   parseWomCollection(playerId, latestSnapshot.data);
 
@@ -624,6 +629,9 @@ app.get('/api/overview/:username', (req, res) => {
   // Total level from latest skills
   const totalLevel = latestSkills.find(s => s.skill === 'overall')?.level || 0;
 
+  // Recent milestone history
+  const recentMilestones = db.getMilestoneHistory(player.id, 10);
+
   res.json({
     player: {
       username: player.username,
@@ -639,6 +647,7 @@ app.get('/api/overview/:username', (req, res) => {
     collection_pct: collPct,
     active_goals: goals.length,
     active_goals_list: activeGoalsList,
+    recent_milestones: recentMilestones,
   });
 });
 

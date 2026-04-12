@@ -24,7 +24,8 @@ export async function renderOverview(username, container) {
 
   const data = await apiFetch(`/api/overview/${encodeURIComponent(username)}`);
   const { player, week_xp_gained, skill_gains, boss_gains,
-          collection_obtained, collection_pct, active_goals, active_goals_list } = data;
+          collection_obtained, collection_pct, active_goals, active_goals_list,
+          recent_milestones = [] } = data;
 
   const badge = ACCOUNT_BADGES[player.account_type];
   const maxXp = skill_gains.length ? skill_gains[0].xp_gained : 1;
@@ -134,6 +135,25 @@ export async function renderOverview(username, container) {
                   ${active_goals > active_goals_list.length
                     ? `<p class="ov-goals-more">+${active_goals - active_goals_list.length} more — see Goals tab</p>`
                     : ''}
+                </div>`
+            }
+          </div>
+
+          <!-- Milestones -->
+          <div class="ov-section">
+            <div class="ov-section-header">
+              <h2 class="ov-section-title">Milestones</h2>
+            </div>
+            ${recent_milestones.length === 0
+              ? '<p class="ov-empty">No milestones yet — keep playing!</p>'
+              : `<div class="ov-milestone-list">
+                  ${recent_milestones.map(m => `
+                    <div class="ov-milestone-row">
+                      <span class="ov-milestone-type ov-mtype-${escHtml(m.type)}"></span>
+                      <span class="ov-milestone-msg">${escHtml(m.message)}</span>
+                      <span class="ov-milestone-date">${timeAgo(m.achieved_at)}</span>
+                    </div>
+                  `).join('')}
                 </div>`
             }
           </div>

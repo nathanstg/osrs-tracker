@@ -281,6 +281,27 @@ function deleteGoal(goalId) {
   save(db);
 }
 
+// ── Milestone History ─────────────────────────────────────────────────────────
+
+function insertMilestone(playerId, type, message, achievedAt) {
+  const db = getDB();
+  db.milestone_history = db.milestone_history || [];
+  db._nextId.milestones = db._nextId.milestones || 1;
+  const id = nextId(db, 'milestones');
+  db.milestone_history.push({ id, player_id: playerId, type, message, achieved_at: achievedAt });
+  save(db);
+  return id;
+}
+
+function getMilestoneHistory(playerId, limit = 20) {
+  const db = getDB();
+  db.milestone_history = db.milestone_history || [];
+  return db.milestone_history
+    .filter(m => m.player_id === playerId)
+    .sort((a, b) => b.achieved_at.localeCompare(a.achieved_at))
+    .slice(0, limit);
+}
+
 // ── Settings ──────────────────────────────────────────────────────────────────
 
 function getSetting(key) {
@@ -301,5 +322,6 @@ module.exports = {
   upsertCollectionLog, getCollection,
   upsertCollectionItems, getCollectionItems,
   insertGoal, getGoals, updateGoalStatus, deleteGoal,
+  insertMilestone, getMilestoneHistory,
   getSetting, setSetting,
 };
