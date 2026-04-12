@@ -24,12 +24,14 @@ function save(data) {
 function getDB() {
   const db = load() || {};
   return {
-    players:          db.players          || [],
-    skill_snapshots:  db.skill_snapshots  || [],
-    boss_snapshots:   db.boss_snapshots   || [],
-    collection_log:   db.collection_log   || [],
-    collection_items: db.collection_items || [],
-    goals:            db.goals            || [],
+    players:           db.players           || [],
+    skill_snapshots:   db.skill_snapshots   || [],
+    boss_snapshots:    db.boss_snapshots    || [],
+    collection_log:    db.collection_log    || [],
+    collection_items:  db.collection_items  || [],
+    goals:             db.goals             || [],
+    drop_trackers:     db.drop_trackers     || [],
+    milestone_history: db.milestone_history || [],
     settings: db.settings || {
       default_username:       '',
       snapshot_interval_hours: '6',
