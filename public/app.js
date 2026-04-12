@@ -105,7 +105,7 @@ async function doRefresh(isFirstTime = false) {
   if (!currentUsername) return;
   setLoading(true, isFirstTime ? 'Fetching your stats...' : 'Refreshing...');
   try {
-    await apiFetch(`/api/refresh/${encodeURIComponent(currentUsername)}`, { method: 'POST' });
+    const result = await apiFetch(`/api/refresh/${encodeURIComponent(currentUsername)}`, { method: 'POST' });
     document.getElementById('last-updated').textContent = 'Updated just now';
 
     if (isFirstTime) {
@@ -114,7 +114,14 @@ async function doRefresh(isFirstTime = false) {
         .then(() => showToast('Historical data loaded!', 'success'))
         .catch(e => console.warn('History backfill:', e.message));
     } else {
-      showToast('Stats updated!', 'success');
+      const milestones = result?.milestones || [];
+      if (milestones.length > 0) {
+        milestones.forEach((m, i) => {
+          setTimeout(() => showToast(m.message, 'success'), i * 1800);
+        });
+      } else {
+        showToast('Stats updated!', 'success');
+      }
     }
 
     await renderTab(activeTab);

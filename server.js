@@ -25,6 +25,42 @@ const USER_AGENT = 'OSRS-Tracker/1.0 (personal progress tracker)';
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
+const XP_MILESTONES = [1e6, 5e6, 10e6, 25e6, 50e6, 100e6, 200e6];
+const KC_MILESTONES = [100, 500, 1000, 2000, 5000, 10000];
+
+function detectMilestones(oldSkills, newSkills, oldBosses, newBosses) {
+  const milestones = [];
+  const oldSkillMap = Object.fromEntries(oldSkills.map(s => [s.skill, s]));
+  const oldBossMap  = Object.fromEntries(oldBosses.map(b => [b.boss, b]));
+
+  for (const ns of newSkills) {
+    if (ns.skill === 'overall') continue;
+    const os = oldSkillMap[ns.skill];
+    if (!os) continue;
+
+    if (os.level < 99 && ns.level >= 99)
+      milestones.push({ type: 'level99', message: `Level 99 ${ns.skill}!` });
+
+    for (const t of XP_MILESTONES) {
+      if ((os.xp || 0) < t && (ns.xp || 0) >= t) {
+        const label = t >= 1e6 ? (t / 1e6) + 'm' : (t / 1e3) + 'k';
+        milestones.push({ type: 'xp', message: `${ns.skill} reached ${label} XP!` });
+      }
+    }
+  }
+
+  for (const nb of newBosses) {
+    const ob = oldBossMap[nb.boss];
+    if (!ob) continue;
+    for (const t of KC_MILESTONES) {
+      if ((ob.kills || 0) < t && (nb.kills || 0) >= t)
+        milestones.push({ type: 'kc', message: `${nb.boss} — ${t.toLocaleString()} KC!` });
+    }
+  }
+
+  return milestones;
+}
+
 function periodToDate(period) {
   const now = new Date();
   switch (period) {
@@ -113,6 +149,11 @@ async function refreshPlayerData(username) {
 
   if (!latestSnapshot) throw new Error('No snapshot data from WOM for this player.');
 
+  // Capture state before inserting new snapshots (for milestone comparison)
+  const oldSkills = db.getLatestSkills(playerId);
+  const oldBosses = db.getLatestBosses(playerId);
+  const hasHistory = oldSkills.length > 0;
+
   // Parse skills
   const skillRows = [];
   const skills = latestSnapshot.data?.skills;
@@ -141,6 +182,11 @@ async function refreshPlayerData(username) {
   }
   if (bossRows.length) db.insertBossSnapshotsBulk(bossRows);
 
+  // Detect milestones by comparing old vs new state (skip on first-ever refresh)
+  const milestones = hasHistory
+    ? detectMilestones(oldSkills, db.getLatestSkills(playerId), oldBosses, db.getLatestBosses(playerId))
+    : [];
+
   // Build collection log from WOM data we already have
   parseWomCollection(playerId, latestSnapshot.data);
 
@@ -152,7 +198,7 @@ async function refreshPlayerData(username) {
   }
 
   db.setSetting('last_startup_fetch', new Date().toISOString());
-  return { playerId, snappedAt, skills: skillRows.length, bosses: bossRows.length };
+  return { playerId, snappedAt, skills: skillRows.length, bosses: bossRows.length, milestones };
 }
 
 function parseWomCollection(playerId, snapData) {
@@ -732,8 +778,11 @@ cron.schedule('0 */6 * * *', async () => {
   if (!player) return;
   console.log(`[cron] Snapshotting ${player.username}...`);
   try {
-    await refreshPlayerData(player.username);
+    const result = await refreshPlayerData(player.username);
     console.log('[cron] Snapshot complete.');
+    if (result.milestones?.length) {
+      result.milestones.forEach(m => console.log('[milestone]', m.message));
+    }
   } catch (e) {
     console.error('[cron] Snapshot failed:', e.message);
   }
